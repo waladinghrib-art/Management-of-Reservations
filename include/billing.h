@@ -1,5 +1,5 @@
-#ifndef BILLING_H
-#define BILLING_H
+#ifndef Billing_H
+#define Billing_H
 
 #include <stddef.h>
 

@@ -1,5 +1,5 @@
-#ifndef STATS_H
-#define STATS_H
+#ifndef Stats_H
+#define Stats_H
 
 #include "models.h"
 

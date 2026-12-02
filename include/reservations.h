@@ -27,7 +27,7 @@ typedef enum{
 //taww erreurs l cancellation
 
 typedef enum {
-    OK = 0,
+    cancel_ok = 0,
     nfound, //reservation ma fammech
     already //already cancelled
 } cancelResult;
@@ -42,9 +42,9 @@ double reservation_price(double hourly_rate, int start, int end);
 /*ken l user yrequest reservation w l booking duration toverlapi m3a wa7da mte3 reservation o5ra, l fonction hedhi treturni reservation loula sinon NULL
 w ken reservation toufe fi wa9t w wa7do5ra tebde fard wa9t trajja3 NULL zeda
 ofc medem pointer donc dereferenced*/
-const Reservation *reservation_find_conflict(const reservationList *list, const char *room_name, const char *date, int start_min, int end_min);
+const Reservation *reservation_find_conflict(const reservationList *list, const char *room_name, const char *date, int start, int end);
 
-bookingResult reservation_create(reservationList *list, const roomList *rooms, const char *client, const char *room_name, const char *date, int start_min, int end_min, int people, Reservation *out, int *conflict_id);
+bookingResult reservation_create(reservationList *list, const roomList *rooms, const char *client, const char *room_name, const char *date, int start, int end, int num_ppl, Reservation *out, int *conflict_id);
 
 Reservation *reservation_find_by_id(const reservationList *list, int id);
 
