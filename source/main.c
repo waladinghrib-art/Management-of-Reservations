@@ -13,8 +13,8 @@
 #define INVOICE_DIR   "invoices"
 
 typedef struct {
-    RoomList        rooms;
-    ReservationList reservations;
+    roomList        rooms;
+    reservationList reservations;
 } App;
 
 /* ------------------------------------------------------------------ helpers */
@@ -40,7 +40,7 @@ static int ask_date(const char *prompt, char *out)
         if (!read_line(prompt, buf, sizeof buf) || buf[0] == '\0')
             return 0;
         if (is_valid_date(buf)) {
-            memcpy(out, buf, DATE_LEN);   /* validated: exactly 10 chars + NUL */
+            memcpy(out, buf, 11);   /* validated: exactly 10 chars + NUL */
             return 1;
         }
         printf("  Invalid date. Use YYYY-MM-DD (e.g. 2026-12-15), or press Enter to cancel.\n");
@@ -77,9 +77,9 @@ static int ask_nonempty(const char *prompt, char *out, size_t size)
 static void action_book(App *app)
 {
     Reservation res;
-    BookingResult result;
+    bookingResult result;
     int room_no, start, end, people, conflict_id = 0;
-    char client[NAME_LEN], date[DATE_LEN];
+    char client[len_name], date[11];
     char path[256], s[6], e[6];
 
     if (app->rooms.count == 0) {
@@ -109,16 +109,16 @@ static void action_book(App *app)
     result = reservation_create(&app->reservations, &app->rooms, client,
                                 app->rooms.items[room_no - 1].name, date, start, end, people,
                                 &res, &conflict_id);
-    if (result != BOOK_OK) {
+    if (result != OK) {
         printf("\n  Could not book: %s\n", booking_result_message(result));
-        if (result == BOOK_ERR_OVERLAP) {
+        if (result == err_overlap) {
             const Reservation *c = reservation_find_by_id(&app->reservations, conflict_id);
             if (c) {
-                format_time(c->start_min, s);
-                format_time(c->end_min, e);
+                format_time(c->start, s);
+                format_time(c->end, e);
                 printf("  Conflicts with reservation #%d (%s-%s).\n", c->id, s, e);
             }
-        } else if (result == BOOK_ERR_CAPACITY) {
+        } else if (result == err_capacity) {
             printf("  %s holds at most %d people.\n", app->rooms.items[room_no - 1].name,
                    app->rooms.items[room_no - 1].capacity);
         }
@@ -149,7 +149,7 @@ static void action_cancel(App *app)
     }
     reservation_print_header();
     reservation_print_row(r);
-    if (r->status == STATUS_CANCELLED) {
+    if (r->status == cancelled) {
         printf("\n  This reservation is already cancelled.\n");
         return;
     }
@@ -177,7 +177,7 @@ static void action_list_all(const App *app)
 
 static void action_search_client(const App *app)
 {
-    char query[NAME_LEN];
+    char query[len_name];
     int found = 0;
 
     printf("\n--- Search by client ---\n");
