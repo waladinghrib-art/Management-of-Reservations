@@ -26,6 +26,7 @@ Bob Stone
 11:00
 12:00
 3
+n
 2
 2
 Carol
@@ -66,5 +67,33 @@ grep -q "Loaded 1 reservation"   out2.txt || fail "data not reloaded at startup"
 grep -q "Reservation confirmed"  out2.txt || fail "freed slot could not be rebooked"
 grep -q "37.50"                  invoices/invoice_0002.txt || fail "invoice amount wrong"
 grep -q "Revenue per room"       out2.txt || fail "statistics missing"
+
+# Session 3: waiting list (queue) and undo (stack).
+# #2 (Bob, 10:00-11:30) exists; Carol asks for a clashing slot and joins the waiting list; when #2 is
+# cancelled Carol is booked automatically; then undo twice (last action first) and once more (empty).
+"$ROOT/reservations" > out3.txt <<'EOF'
+2
+1
+Carol
+2026-12-15
+10:30
+11:00
+2
+y
+10
+3
+2
+y
+11
+11
+11
+0
+EOF
+grep -q "Added to the waiting list (position 1)"    out3.txt || fail "not added to waiting list"
+grep -q "Waiting list (1)"                           out3.txt || fail "waiting list not shown"
+grep -q "waiting request of Carol is now confirmed" out3.txt || fail "waiting client not auto-booked"
+grep -q "Undone: reservation #3 was cancelled"       out3.txt || fail "undo of the automatic booking"
+grep -q "Undone: reservation #2 is confirmed again"  out3.txt || fail "undo of the cancellation"
+grep -q "Nothing to undo"                            out3.txt || fail "undo stack should be empty"
 
 echo "Smoke test passed."

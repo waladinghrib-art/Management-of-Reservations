@@ -1,32 +1,24 @@
-#ifndef Stats_H
-#define Stats_H
+#ifndef STATS_H
+#define STATS_H
 
 #include "models.h"
 
-/*• Calculer le chiffre d'affaires par salle /per room
-• Compter le nombre de réservations par mois /per month
-• Afficher les salles les plus populaires .just print
-*/
-
 typedef struct {
-    char   name[len_name];
+    char   name[NAME_LEN];
     int    bookings;
     int    minutes;
     double revenue;
-} roomStat;
+} RoomStat;
 
 typedef struct {
-    char   month[8];      // "yyyy-mm" 5ir
+    char   month[8];      // "YYYY-MM"
     int    bookings;
     double revenue;
-} monthStat;
+} MonthStat;
+ 
+int stats_by_room(const ReservationList *res, const RoomList *rooms, RoomStat **out, size_t *count);
+int stats_by_month(const ReservationList *res, MonthStat **out, size_t *count);
 
-// only CONFIRMED reservations are counted, the arrays are heap allocated (free them)
-// room stats are sorted by number of bookings (and then by revenue), most popular first
-// month stats are sorted chronologically, returns 0 on out-of-memory
-int stats_by_room(const reservationList *res, const roomList *rooms, roomStat **out, size_t *count);
-int stats_by_month(const reservationList *res, monthStat **out, size_t *count);
-
-void stats_print(const reservationList *res, const roomList *rooms);
+void stats_print(const ReservationList *res, const RoomList *rooms);
 
 #endif

@@ -1,4 +1,4 @@
-/* Unit tests for the core logic (no console I/O). Run with: make test */
+// unit tests for the core logic (bel3arbi mouch console w I/O); run with: make test
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -26,7 +26,7 @@ static void test_dates_and_times(void)
     int m;
 
     CHECK(is_valid_date("2026-12-15"));
-    CHECK(is_valid_date("2028-02-29"));      /* leap year */
+    CHECK(is_valid_date("2028-02-29"));      // leap year
     CHECK(!is_valid_date("2027-02-29"));
     CHECK(!is_valid_date("2026-13-01"));
     CHECK(!is_valid_date("2026-4-05"));
@@ -43,47 +43,47 @@ static void test_dates_and_times(void)
 
 static void test_booking_rules(void)
 {
-    roomList rooms;
-    reservationList list;
+    RoomList rooms;
+    ReservationList list;
     Reservation r;
     int clash = 0;
 
     room_list_init(&rooms);
     reservation_list_init(&list);
-    rooms_load_defaults(&rooms);                 /* Boardroom: 12 people, 25.00/h */
+    rooms_load_defaults(&rooms);                 // Boardroom: 12 people, 25.00/h
 
-    CHECK(reservation_create(&list, &rooms, "Alice", "Boardroom", "2026-12-15", 600, 690, 6, &r, &clash) == OK);
+    CHECK(reservation_create(&list, &rooms, "Alice", "Boardroom", "2026-12-15", 600, 690, 6, &r, &clash) == BOOK_OK);
     CHECK(r.id == 1);
-    CHECK(fabs(r.price - 37.50) < 0.001);        /* 1h30 x 25.00 */
+    CHECK(fabs(r.price - 37.50) < 0.001);        // 1h30 x 25.00 
 
-    /* overlaps */
-    CHECK(reservation_create(&list, &rooms, "Bob", "boardroom", "2026-12-15", 630, 720, 2, NULL, &clash) == err_overlap);
+    // overlaps 
+    CHECK(reservation_create(&list, &rooms, "Bob", "boardroom", "2026-12-15", 630, 720, 2, NULL, &clash) == BOOK_ERR_OVERLAP);
     CHECK(clash == 1);
-    CHECK(reservation_create(&list, &rooms, "Bob", "Boardroom", "2026-12-15", 540, 601, 2, NULL, NULL) == err_overlap);
-    CHECK(reservation_create(&list, &rooms, "Bob", "Boardroom", "2026-12-15", 560, 700, 2, NULL, NULL) == err_overlap);
+    CHECK(reservation_create(&list, &rooms, "Bob", "Boardroom", "2026-12-15", 540, 601, 2, NULL, NULL) == BOOK_ERR_OVERLAP);
+    CHECK(reservation_create(&list, &rooms, "Bob", "Boardroom", "2026-12-15", 560, 700, 2, NULL, NULL) == BOOK_ERR_OVERLAP);
 
-    /* back-to-back is fine, so are other days and other rooms */
-    CHECK(reservation_create(&list, &rooms, "Bob", "Boardroom", "2026-12-15", 690, 750, 2, NULL, NULL) == OK);
-    CHECK(reservation_create(&list, &rooms, "Bob", "Boardroom", "2026-12-15", 540, 600, 2, NULL, NULL) == OK);
-    CHECK(reservation_create(&list, &rooms, "Bob", "Boardroom", "2026-12-16", 600, 690, 2, NULL, NULL) == OK);
-    CHECK(reservation_create(&list, &rooms, "Bob", "Huddle Room", "2026-12-15", 600, 690, 2, NULL, NULL) == OK);
+    // back-to-back is fine, so are other days and other rooms 
+    CHECK(reservation_create(&list, &rooms, "Bob", "Boardroom", "2026-12-15", 690, 750, 2, NULL, NULL) == BOOK_OK);
+    CHECK(reservation_create(&list, &rooms, "Bob", "Boardroom", "2026-12-15", 540, 600, 2, NULL, NULL) == BOOK_OK);
+    CHECK(reservation_create(&list, &rooms, "Bob", "Boardroom", "2026-12-16", 600, 690, 2, NULL, NULL) == BOOK_OK);
+    CHECK(reservation_create(&list, &rooms, "Bob", "Huddle Room", "2026-12-15", 600, 690, 2, NULL, NULL) == BOOK_OK);
 
-    /* other validation */
-    CHECK(reservation_create(&list, &rooms, "Eve", "Huddle Room", "2026-12-20", 600, 660, 5, NULL, NULL) == err_capacity);
-    CHECK(reservation_create(&list, &rooms, "Eve", "Huddle Room", "2026-12-20", 600, 660, 0, NULL, NULL) == err_ppl);
-    CHECK(reservation_create(&list, &rooms, "Eve", "Nowhere", "2026-12-20", 600, 660, 2, NULL, NULL) == err_room);
-    CHECK(reservation_create(&list, &rooms, "Eve", "Huddle Room", "2026-02-30", 600, 660, 2, NULL, NULL) == err_date);
-    CHECK(reservation_create(&list, &rooms, "Eve", "Huddle Room", "2026-12-20", 660, 600, 2, NULL, NULL) == err_time);
-    CHECK(reservation_create(&list, &rooms, "Eve", "Huddle Room", "2026-12-20", 600, 600, 2, NULL, NULL) == err_time);
+    // other validation 
+    CHECK(reservation_create(&list, &rooms, "Eve", "Huddle Room", "2026-12-20", 600, 660, 5, NULL, NULL) == BOOK_ERR_CAPACITY);
+    CHECK(reservation_create(&list, &rooms, "Eve", "Huddle Room", "2026-12-20", 600, 660, 0, NULL, NULL) == BOOK_ERR_PEOPLE);
+    CHECK(reservation_create(&list, &rooms, "Eve", "Nowhere", "2026-12-20", 600, 660, 2, NULL, NULL) == BOOK_ERR_ROOM);
+    CHECK(reservation_create(&list, &rooms, "Eve", "Huddle Room", "2026-02-30", 600, 660, 2, NULL, NULL) == BOOK_ERR_DATE);
+    CHECK(reservation_create(&list, &rooms, "Eve", "Huddle Room", "2026-12-20", 660, 600, 2, NULL, NULL) == BOOK_ERR_TIME);
+    CHECK(reservation_create(&list, &rooms, "Eve", "Huddle Room", "2026-12-20", 600, 600, 2, NULL, NULL) == BOOK_ERR_TIME);
 
-    /* a failed booking must not consume an id */
-    CHECK(list.next == 6);
+    // a failed booking must not consume an id 
+    CHECK(list.next_id == 6);
 
-    /* cancelling frees the slot */
-    CHECK(reservation_cancel(&list, 1) == cancel_ok);
-    CHECK(reservation_cancel(&list, 1) == already);
-    CHECK(reservation_cancel(&list, 99) == nfound);
-    CHECK(reservation_create(&list, &rooms, "Carl", "Boardroom", "2026-12-15", 600, 690, 4, NULL, NULL) == OK);
+    // cancelling frees the slot
+    CHECK(reservation_cancel(&list, 1) == CANCEL_OK);
+    CHECK(reservation_cancel(&list, 1) == CANCEL_ALREADY);
+    CHECK(reservation_cancel(&list, 99) == CANCEL_NOT_FOUND);
+    CHECK(reservation_create(&list, &rooms, "Carl", "Boardroom", "2026-12-15", 600, 690, 4, NULL, NULL) == BOOK_OK);
 
     room_list_free(&rooms);
     reservation_list_free(&list);
@@ -91,8 +91,8 @@ static void test_booking_rules(void)
 
 static void test_persistence(void)
 {
-    roomList rooms;
-    reservationList a, b;
+    RoomList rooms;
+    ReservationList a, b;
     const char *path = "tests/_tmp_reservations.txt";
 
     room_list_init(&rooms);
@@ -106,10 +106,11 @@ static void test_persistence(void)
     CHECK(reservations_save(&a, path));
 
     CHECK(reservations_load(&b, path) == 2);
-    CHECK(b.count == 2 && b.next == 3);
-    CHECK(strcmp(b.items[0].client_name, "Alice") == 0);
-    CHECK(b.items[1].status == cancelled);
-    CHECK(fabs(b.items[0].price - 37.50) < 0.001);
+    CHECK(b.count == 2 && b.next_id == 3);
+    CHECK(strcmp(b.head->data.client_name, "Alice") == 0);
+    CHECK(b.head->next->data.status == STATUS_CANCELLED);
+    CHECK(fabs(b.head->data.price - 37.50) < 0.001);
+    CHECK(b.tail == b.head->next && b.tail->next == NULL);
     CHECK(reservations_load(&b, "tests/does_not_exist.txt") == -1);
 
     remove(path);
@@ -120,7 +121,7 @@ static void test_persistence(void)
 
 static void test_rooms_file(void)
 {
-    roomList a, b;
+    RoomList a, b;
     const char *path = "tests/_tmp_rooms.cfg";
 
     room_list_init(&a);
@@ -138,10 +139,10 @@ static void test_rooms_file(void)
 
 static void test_stats_and_invoice(void)
 {
-    roomList rooms;
-    reservationList list;
-    roomStat *rs = NULL;
-    monthStat *ms = NULL;
+    RoomList rooms;
+    ReservationList list;
+    RoomStat *rs = NULL;
+    MonthStat *ms = NULL;
     size_t nr = 0, nm = 0;
     char path[256], line[128];
     FILE *f;
@@ -170,7 +171,7 @@ static void test_stats_and_invoice(void)
     CHECK(strcmp(ms[1].month, "2026-12") == 0 && ms[1].bookings == 3);
 
     ensure_dir("tests/_tmp_invoices");
-    CHECK(invoice_write(&list.items[1], "tests/_tmp_invoices", path, sizeof path));
+    CHECK(invoice_write(&list.head->next->data, "tests/_tmp_invoices", path, sizeof path));
     f = fopen(path, "r");
     CHECK(f != NULL);
     if (f) {
@@ -189,6 +190,70 @@ static void test_stats_and_invoice(void)
     reservation_list_free(&list);
 }
 
+static void test_waitlist_and_undo(void)
+{
+    ReservationList list;
+    RoomList rooms;
+    WaitQueue q;
+    UndoStack st;
+    Reservation req, got;
+    UndoKind kind;
+    int id;
+
+    reservation_list_init(&list);
+    room_list_init(&rooms);
+    rooms_load_defaults(&rooms);
+    waitlist_init(&q);
+    undo_init(&st);
+
+    /* queue: first in, first out */
+    CHECK(!waitlist_dequeue(&q, &got));
+    memset(&req, 0, sizeof req);
+    snprintf(req.room_name, sizeof req.room_name, "Boardroom");
+    snprintf(req.date, sizeof req.date, "2026-12-20");
+    req.start_min = 600; req.end_min = 660; req.people = 4;
+    snprintf(req.client_name, sizeof req.client_name, "First");
+    CHECK(waitlist_enqueue(&q, &req));
+    snprintf(req.client_name, sizeof req.client_name, "Second");
+    CHECK(waitlist_enqueue(&q, &req));
+    snprintf(req.client_name, sizeof req.client_name, "Third");
+    req.start_min = 720; req.end_min = 780;                  /* a different, free slot */
+    CHECK(waitlist_enqueue(&q, &req));
+    CHECK(q.count == 3 && strcmp(q.head->data.client_name, "First") == 0 && q.tail->next == NULL);
+
+    /* slot taken: First and Second still clash, Third (free slot) is served; the others keep their order */
+    CHECK(reservation_create(&list, &rooms, "Owner", "Boardroom", "2026-12-20", 600, 660, 2, NULL, NULL) == BOOK_OK);
+    CHECK(waitlist_promote_next(&q, &list, &rooms, &got) && strcmp(got.client_name, "Third") == 0);
+    CHECK(q.count == 2 && strcmp(q.head->data.client_name, "First") == 0 &&
+          strcmp(q.tail->data.client_name, "Second") == 0);
+
+    /* free the slot: First is served before Second, then Second still clashes with First */
+    CHECK(reservation_cancel(&list, 1) == CANCEL_OK);
+    CHECK(waitlist_promote_next(&q, &list, &rooms, &got) && strcmp(got.client_name, "First") == 0);
+    CHECK(!waitlist_promote_next(&q, &list, &rooms, &got) && q.count == 1);
+
+    /* stack: last in, first out */
+    CHECK(!undo_pop(&st, &kind, &id));
+    CHECK(undo_push(&st, UNDO_BOOKED, 1) && undo_push(&st, UNDO_CANCELLED, 2) && undo_push(&st, UNDO_BOOKED, 3));
+    CHECK(st.count == 3);
+    CHECK(undo_pop(&st, &kind, &id) && kind == UNDO_BOOKED && id == 3);
+    CHECK(undo_pop(&st, &kind, &id) && kind == UNDO_CANCELLED && id == 2);
+    CHECK(undo_pop(&st, &kind, &id) && kind == UNDO_BOOKED && id == 1);
+    CHECK(!undo_pop(&st, &kind, &id));
+
+    /* restoring a cancelled reservation: only if its slot is still free */
+    CHECK(reservation_restore(&list, 1) == -1);              /* #1 cancelled, slot now held by First */
+    CHECK(reservation_restore(&list, 999) == 0);
+    CHECK(reservation_cancel(&list, 2) == CANCEL_OK);        /* free it again... */
+    CHECK(reservation_restore(&list, 2) == 1 && reservation_find_by_id(&list, 2)->status == STATUS_CONFIRMED);
+
+    waitlist_free(&q);
+    undo_free(&st);
+    CHECK(q.count == 0 && q.head == NULL && q.tail == NULL && st.top == NULL);
+    reservation_list_free(&list);
+    room_list_free(&rooms);
+}
+
 int main(void)
 {
     test_dates_and_times();
@@ -196,6 +261,7 @@ int main(void)
     test_persistence();
     test_rooms_file();
     test_stats_and_invoice();
+    test_waitlist_and_undo();
 
     printf("%d checks, %d failure(s)\n", checks, failures);
     return failures ? 1 : 0;

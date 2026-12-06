@@ -16,7 +16,7 @@
 #define MKDIR(p) mkdir((p), 0755)
 #endif
 
-/* ------------------------------------------------------------------ strings */
+// strings
 
 void trim(char *s)
 {
@@ -67,7 +67,7 @@ int str_contains_nocase(const char *haystack, const char *needle)
     return 0;
 }
 
-/* Split "a;b;c;d" in place. At most `max` fields; the last one keeps the remainder. */
+// Split "a;b;c;d" in place. At most `max` fields; the last one keeps the remainder view
 int split_fields(char *line, char sep, char **fields, int max)
 {
     int n = 0;
@@ -82,7 +82,7 @@ int split_fields(char *line, char sep, char **fields, int max)
     return n;
 }
 
-/* ------------------------------------------------------------ dates / times */
+// dates /times
 
 static int days_in_month(int year, int month)
 {
@@ -151,7 +151,7 @@ void format_duration(int minutes, char *out, size_t n)
         snprintf(out, n, "%dmin", m);
 }
 
-/* ------------------------------------------------------------------- input */
+//input
 
 int read_line(const char *prompt, char *buf, size_t size)
 {
@@ -161,7 +161,7 @@ int read_line(const char *prompt, char *buf, size_t size)
     }
     if (!fgets(buf, (int)size, stdin))
         return 0;
-    if (!strchr(buf, '\n')) {            /* line longer than buffer: discard the rest */
+    if (!strchr(buf, '\n')) {            // line longer than buffer: discard the rest
         int c;
         while ((c = getchar()) != '\n' && c != EOF)
             ;
@@ -227,7 +227,7 @@ int confirm(const char *prompt)
     }
 }
 
-/* -------------------------------------------------------------- filesystem */
+// filesystem
 
 void ensure_dir(const char *path)
 {

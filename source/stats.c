@@ -8,7 +8,7 @@
 
 static int cmp_room_popularity(const void *a, const void *b)
 {
-    const roomStat *x = a, *y = b;
+    const RoomStat *x = a, *y = b;
 
     if (x->bookings != y->bookings)
         return y->bookings - x->bookings;
@@ -19,35 +19,35 @@ static int cmp_room_popularity(const void *a, const void *b)
 
 static int cmp_month(const void *a, const void *b)
 {
-    return strcmp(((const monthStat *)a)->month, ((const monthStat *)b)->month);
+    return strcmp(((const MonthStat *)a)->month, ((const MonthStat *)b)->month);
 }
 
-int stats_by_room(const reservationList *res, const roomList *rooms, roomStat **out, size_t *count)
+int stats_by_room(const ReservationList *res, const RoomList *rooms, RoomStat **out, size_t *count)
 {
     size_t n = 0;
-    roomStat *s = calloc(rooms->count + res->count + 1, sizeof *s);
+    RoomStat *s = calloc(rooms->count + res->count + 1, sizeof *s);
 
     if (!s)
         return 0;
 
     /* every known room appears, even with zero bookings */
-    for (size_t i = 0; i < rooms->count; i++)
-        snprintf(s[n++].name, len_name, "%s", rooms->items[i].name);
+    for (const RoomNode *rn = rooms->head; rn; rn = rn->next)
+        snprintf(s[n++].name, NAME_LEN, "%s", rn->data.name);
 
-    for (size_t i = 0; i < res->count; i++) {
-        const Reservation *r = &res->items[i];
+    for (const ReservationNode *rn = res->head; rn; rn = rn->next) {
+        const Reservation *r = &rn->data;
         size_t k;
 
-        if (r->status != confirmed)
+        if (r->status != STATUS_CONFIRMED)
             continue;
         for (k = 0; k < n; k++) {
             if (str_eq_nocase(s[k].name, r->room_name))
                 break;
         }
-        if (k == n)                       /* room no longer in the tariff file */
-            snprintf(s[n++].name, len_name, "%s", r->room_name);
+        if (k == n)                       // room no longer in the tariff file
+            snprintf(s[n++].name, NAME_LEN, "%s", r->room_name);
         s[k].bookings++;
-        s[k].minutes += r->end - r->start;
+        s[k].minutes += r->end_min - r->start_min;
         s[k].revenue += r->price;
     }
 
@@ -57,19 +57,19 @@ int stats_by_room(const reservationList *res, const roomList *rooms, roomStat **
     return 1;
 }
 
-int stats_by_month(const reservationList *res, monthStat **out, size_t *count)
+int stats_by_month(const ReservationList *res, MonthStat **out, size_t *count)
 {
     size_t n = 0;
-    monthStat *s = calloc(res->count + 1, sizeof *s);
+    MonthStat *s = calloc(res->count + 1, sizeof *s);
 
     if (!s)
         return 0;
 
-    for (size_t i = 0; i < res->count; i++) {
-        const Reservation *r = &res->items[i];
+    for (const ReservationNode *rn = res->head; rn; rn = rn->next) {
+        const Reservation *r = &rn->data;
         size_t k;
 
-        if (r->status != confirmed)
+        if (r->status != STATUS_CONFIRMED)
             continue;
         for (k = 0; k < n; k++) {
             if (strncmp(s[k].month, r->date, 7) == 0)
@@ -90,10 +90,10 @@ int stats_by_month(const reservationList *res, monthStat **out, size_t *count)
     return 1;
 }
 
-void stats_print(const reservationList *res, const roomList *rooms)
+void stats_print(const ReservationList *res, const RoomList *rooms)
 {
-    roomStat *rs = NULL;
-    monthStat *ms = NULL;
+    RoomStat *rs = NULL;
+    MonthStat *ms = NULL;
     size_t nr = 0, nm = 0;
     double total = 0.0;
     int confirmed = 0, cancelled = 0;
@@ -105,10 +105,10 @@ void stats_print(const reservationList *res, const roomList *rooms)
         return;
     }
 
-    for (size_t i = 0; i < res->count; i++) {
-        if (res->items[i].status == confirmed) {
+    for (const ReservationNode *rn = res->head; rn; rn = rn->next) {
+        if (rn->data.status == STATUS_CONFIRMED) {
             confirmed++;
-            total += res->items[i].price;
+            total += rn->data.price;
         } else {
             cancelled++;
         }
@@ -116,18 +116,18 @@ void stats_print(const reservationList *res, const roomList *rooms)
 
     printf("\n===== STATISTICS =====\n");
     printf("Confirmed reservations: %d    Cancelled: %d    Total revenue: %.2f %s\n",
-           confirmed, cancelled, total, currency);
+           confirmed, cancelled, total, CURRENCY);
 
     printf("\nRevenue per room\n");
     printf("  %-18s %12s %10s\n", "Room", "Revenue", "Hours");
     for (size_t i = 0; i < nr; i++)
-        printf("  %-18s %9.2f %s %10.1f\n", rs[i].name, rs[i].revenue, currency, rs[i].minutes / 60.0);
+        printf("  %-18s %9.2f %s %10.1f\n", rs[i].name, rs[i].revenue, CURRENCY, rs[i].minutes / 60.0);
 
     printf("\nReservations per month\n");
     if (nm == 0)
         printf("  (no confirmed reservations yet)\n");
     for (size_t i = 0; i < nm; i++)
-        printf("  %s  %3d reservation(s)  %9.2f %s\n", ms[i].month, ms[i].bookings, ms[i].revenue, currency);
+        printf("  %s  %3d reservation(s)  %9.2f %s\n", ms[i].month, ms[i].bookings, ms[i].revenue, CURRENCY);
 
     printf("\nMost popular rooms\n");
     if (confirmed == 0) {

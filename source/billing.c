@@ -3,7 +3,7 @@
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
-#include <time.h> //interesting hedha
+#include <time.h>
 
 #include "utils.h"
 
@@ -25,9 +25,9 @@ int invoice_write(const Reservation *r, const char *dir, char *path_out, size_t 
         return 0;
     }
 
-    format_time(r->start, start);
-    format_time(r->end, end);
-    format_duration(r->end - r->start, duration, sizeof duration);
+    format_time(r->start_min, start);
+    format_time(r->end_min, end);
+    format_duration(r->end_min - r->start_min, duration, sizeof duration);
     strftime(issued, sizeof issued, "%Y-%m-%d", localtime(&now));
 
     fprintf(f, "========================================\n");
@@ -35,13 +35,13 @@ int invoice_write(const Reservation *r, const char *dir, char *path_out, size_t 
     fprintf(f, "========================================\n");
     fprintf(f, "Issued on : %s\n", issued);
     fprintf(f, "Client    : %s\n", r->client_name);
-    fprintf(f, "Room      : %s\n", r-> room_name);
+    fprintf(f, "Room      : %s\n", r->room_name);
     fprintf(f, "Date      : %s\n", r->date);
     fprintf(f, "Time      : %s - %s\n", start, end);
     fprintf(f, "Duration  : %s\n", duration);
-    fprintf(f, "People    : %d\n", r->num_ppl);
+    fprintf(f, "People    : %d\n", r->people);
     fprintf(f, "----------------------------------------\n");
-    fprintf(f, "AMOUNT DUE: %.2f %s\n", r->price, currency);
+    fprintf(f, "AMOUNT DUE: %.2f %s\n", r->price, CURRENCY);
     fprintf(f, "========================================\n");
 
     if (fclose(f) != 0)
